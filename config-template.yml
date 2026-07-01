@@ -1,9 +1,9 @@
-# spec-kit-multi-sites configuration template
+# multi-sites configuration template
 #
-# Copy this file to spec-kit-multi-sites-config.yml to activate project-level config:
+# Copy this file to multi-sites-config.yml to activate project-level config:
 #
-#   cp .specify/extensions/spec-kit-multi-sites/spec-kit-multi-sites-config.template.yml \
-#      .specify/extensions/spec-kit-multi-sites/spec-kit-multi-sites-config.yml
+#   cp .specify/extensions/multi-sites/multi-sites-config.template.yml \
+#      .specify/extensions/multi-sites/multi-sites-config.yml
 #
 # All keys are optional. The command falls back to interactive prompts for any key
 # that is commented out or left blank.
@@ -30,3 +30,31 @@
 excluded_sites:
   - "all"
   - "default"
+
+# features:
+#   Auto-managed tracker for every spec created with /speckit.multi-sites.specify.
+#   This is the single source of truth for each feature's target, folder, and
+#   current workflow stage — /speckit.multi-sites.continue reads and updates it
+#   directly instead of re-scanning the filesystem. You do not need to edit this
+#   list by hand; leave it commented/empty and let the commands manage it.
+#
+#   Only the feature's `dir` is stored — spec.md, plan.md, and tasks.md are
+#   standard file names within it, so they don't need their own entries. The
+#   spec organisation mode is a global, project-level setting (see `spec_mode`
+#   above) and isn't repeated per feature either.
+#
+#   Valid `stage` values (each is the *last completed* phase):
+#     "specify" | "clarify" | "plan" | "tasks" | "done"
+#
+#   `created`/`updated` are timestamps (date + time) in "YYYY-MM-DD HH:MM" format.
+#
+#   Example entry:
+#   features:
+#     - id: "001-user-authentication"
+#       target: "website-alpha"
+#       dir: "docroot/sites/website-alpha/specs/001-user-authentication"
+#       branch: "001-user-authentication"
+#       stage: "specify"
+#       created: "2026-07-01 09:15"
+#       updated: "2026-07-01 09:15"
+# features: []

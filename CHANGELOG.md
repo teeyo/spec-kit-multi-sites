@@ -6,17 +6,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and
 
 ## [Unreleased]
 
-## [1.7.0] — 2026-06-09
+## [2.0.0] — 2026-07-01
 
 ### Added
 
+- `features:` list in the shared config file (`.specify/extensions/multi-sites/multi-sites-config.yml`) — a single, centralized tracker for every spec's `id`, `target`, `dir`, `branch`, and current workflow `stage` (`specify` | `clarify` | `plan` | `tasks` | `done`), with `created`/`updated` timestamps (date + time). Only the feature's directory is stored — `spec.md`, `plan.md`, and `tasks.md` are standard filenames within it, and the spec organisation mode is a global, project-level setting rather than being repeated per feature.
 - Spec number prefix detection from both git remote branches and local folders.
 - Manual verification step for the auto-incremented prefix number.
 
 ### Changed
 
+- **Breaking:** renamed the extension from `spec-kit-multi-sites` to `multi-sites`. Command namespace changed from `speckit.spec-kit-multi-sites.*` to `speckit.multi-sites.*`. Config folder/file renamed from `.specify/extensions/spec-kit-multi-sites/spec-kit-multi-sites-config.yml` to `.specify/extensions/multi-sites/multi-sites-config.yml`.
+- **Breaking:** consolidated six commands (`specify`, `clarify`, `checklist`, `research`, `plan`, `tasks`) down to three: `speckit.multi-sites.setup`, `speckit.multi-sites.specify`, and `speckit.multi-sites.continue`.
+- `setup` now owns the one-time sites-folder detection and spec-mode selection previously embedded in `specify`'s first two steps.
+- `specify` now ends by asking whether to continue immediately into the `continue` workflow or stop and resume later.
+- `continue` is a new state-machine command that detects a spec's current phase (Clarify → Plan → Tasks → Implement) from which companion files exist and runs the next one, asking after each phase whether to keep going or pause. The `research` step is now performed inline as part of the Plan phase instead of producing a separate file, and the readiness-checklist logic from the old `checklist` command is folded into the Clarify phase's gap detection.
+- Added a new **Implement** phase (previously not automated) that works through `tasks.md`, writes the code, and checks off completed tasks. After all tasks are complete it recommends reviewing, testing, committing, and pushing — it never runs git commands itself.
+- **Breaking:** in **Single specs** mode, specs are no longer flat files/folders with the target name embedded in the folder name (e.g. `specs/001-websiteA-login/`). Instead, each target (site name, or `core`) gets its own sub-folder under the shared root `specs/` folder (e.g. `specs/websiteA/001-login/spec.md`, `specs/core/001-auth/spec.md`), with independent auto-increment numbering per sub-folder and clean file names (`spec.md`, `plan.md`, `tasks.md`) inside — matching the layout already used by Targeted specs mode, just centralised under one root folder instead of living inside each site's own directory tree.
+- `/speckit.multi-sites.specify` now registers every new spec in the shared config's `features:` list (`stage: "specify"`) instead of leaving state to be inferred purely from the filesystem.
+- **Breaking:** `/speckit.multi-sites.continue` no longer asks which site/target a spec belongs to. It reads the `features:` list from the shared config, filters out anything already `stage: done`, and lets you pick directly from what's left (shown as `<target>/<id>`), determining and updating the phase (`stage`) straight from that entry. Specs that predate this tracking (not present in `features:`) are no longer auto-discovered from the filesystem — add them to the config manually (see `config-template.yml`) if you need to resume one.
+- `/speckit.multi-sites.specify` now suggests a feature name derived from the user's original request at the "feature name" prompt, while still letting the user type their own instead of accepting the suggestion.
 - Updated documentation to reflect support for any multi-site framework (not just Drupal).
 - Updated installation instructions to use the full path with repository link.
+
+### Removed
+
+- `commands/clarify.md`, `commands/checklist.md`, `commands/plan.md`, `commands/research.md`, `commands/tasks.md` — logic merged into `commands/continue.md`.
 
 ## [1.6.0] — 2026-06-05
 
