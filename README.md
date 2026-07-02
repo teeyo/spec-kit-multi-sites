@@ -87,7 +87,7 @@ The difference from Targeted specs is purely _where_ the per-target folder lives
 ## Installation
 
 ```bash
-specify extension add multi-sites --from https://github.com/teeyo/multi-sites
+specify extension add multi-sites --from https://github.com/teeyo/spec-kit-multi-sites
 ```
 
 Or install from a local checkout during development:
@@ -260,11 +260,11 @@ cp .specify/extensions/multi-sites/multi-sites-config.template.yml \
 
 Available options:
 
-| Key              | Default              | Description                                                                                                                                     |
-| ---------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sites_folder`   | _(auto-detect)_      | Override the sites folder path                                                                                                                  |
-| `spec_mode`      | _(ask every time)_   | Lock in `targeted` or `single`                                                                                                                  |
-| `excluded_sites` | `["all", "default"]` | Site sub-directories to ignore                                                                                                                  |
+| Key              | Default              | Description                                                                                                                                                                                     |
+| ---------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sites_folder`   | _(auto-detect)_      | Override the sites folder path                                                                                                                                                                  |
+| `spec_mode`      | _(ask every time)_   | Lock in `targeted` or `single`                                                                                                                                                                  |
+| `excluded_sites` | `["all", "default"]` | Site sub-directories to ignore                                                                                                                                                                  |
 | `features`       | `[]`                 | Auto-managed by `specify`/`continue` — tracks every spec's `id`, target, folder, branch, and current workflow stage (with `created`/`updated` timestamps). You don't need to edit this by hand. |
 
 This one file is the only place Multi-Sites stores state: project settings and per-feature workflow progress both live here, so there's nothing else to configure or keep in sync.
