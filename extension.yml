@@ -3,7 +3,7 @@ schema_version: "1.0"
 extension:
   id: "multi-sites"
   name: "Multi-Sites"
-  version: "2.0.0"
+  version: "2.1.0"
   description: "Multi-site aware Spec Kit workflow with per-site spec folders, auto-increment, and multi-site framework support (Drupal, etc.), consolidated into three commands: setup, specify, and continue."
   author: "multi-sites contributors"
   repository: "https://github.com/teeyo/multi-sites"
@@ -23,7 +23,7 @@ provides:
       description: "Create a spec in the right site or core folder with per-site auto-incremented numbering"
     - name: "speckit.multi-sites.continue"
       file: "commands/continue.md"
-      description: "Continue the multi-site spec workflow — runs the next appropriate step (clarify, plan, tasks, or implement) based on the current state of the spec"
+      description: "Continue the multi-site spec workflow — runs the next appropriate step (clarify, plan, tasks, analyze, or implement) based on the current state of the spec"
 
 tags:
   - "multi-site"

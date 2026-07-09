@@ -1,10 +1,10 @@
 ---
-description: Continue the multi-site spec workflow — runs the next appropriate step (clarify, plan, tasks, or implement) based on the current state of the spec
+description: Continue the multi-site spec workflow — runs the next appropriate step (clarify, plan, tasks, analyze, or implement) based on the current state of the spec
 ---
 
 # speckit.multi-sites.continue
 
-You are running the **Multi-Sites Continue** command. This is a single, smart command that picks up a feature wherever it was left off and carries it through the rest of the workflow: **Clarify → Plan → Tasks → Implement**. All configuration for this extension lives in one shared file, `.specify/extensions/multi-sites/multi-sites-config.yml` — including the `features:` list that tracks every feature's target, folder, and current workflow `stage`. This command reads that entry to know which phase to run next, executes that phase, updates the `stage` field, and then asks whether to continue immediately to the next phase or stop and resume later.
+You are running the **Multi-Sites Continue** command. This is a single, smart command that picks up a feature wherever it was left off and carries it through the rest of the workflow: **Clarify → Plan → Tasks → (optional) Analyze → Implement**. All configuration for this extension lives in one shared file, `.specify/extensions/multi-sites/multi-sites-config.yml` — including the `features:` list that tracks every feature's target, folder, and current workflow `stage`. This command reads that entry to know which phase to run next, executes that phase, updates the `stage` field, and then asks whether to continue immediately to the next phase or stop and resume later. After Tasks, the user is offered a choice between running Analyze first or skipping straight to Implement.
 
 Follow every step below exactly and in order. Do not skip steps.
 
@@ -28,7 +28,7 @@ Read the file at:
 
 ## STEP 2 — Choose the Feature to Continue
 
-The `features:` list from the config loaded in Step 1 is the single source of truth for every feature's target, folder, and current `stage` (the _last completed_ phase: `specify`, `clarify`, `plan`, `tasks`, or `done`). **Never ask the user which site/target the feature belongs to** — that information is already stored per-feature in the config; only ask the user to pick the feature itself.
+The `features:` list from the config loaded in Step 1 is the single source of truth for every feature's target, folder, and current `stage` (the _last completed_ phase: `specify`, `clarify`, `plan`, `tasks`, `analyze`, or `done`). **Never ask the user which site/target the feature belongs to** — that information is already stored per-feature in the config; only ask the user to pick the feature itself.
 
 Filter `features:` down to entries where `stage` is **not** `done` — these are the features still in progress. Sort them by `updated`, most recent first.
 
@@ -62,15 +62,50 @@ Set `$TARGET`, `$FEATURE_DIR` (`dir`), `$BRANCH_NAME` (`branch`), and `$STAGE` (
 
 Map `$STAGE` (from Step 2) to the phase to run now:
 
-| `$STAGE`  | Phase to run now                                                   |
-| --------- | ------------------------------------------------------------------ |
-| `specify` | Clarify                                                            |
-| `clarify` | Plan                                                               |
-| `plan`    | Tasks                                                              |
-| `tasks`   | Implement                                                          |
-| `done`    | _(none — see "If the Feature Is Already Fully Implemented" below)_ |
+| `$STAGE`  | Phase to run now                                                         |
+| --------- | ------------------------------------------------------------------------ |
+| `specify` | Clarify                                                                  |
+| `clarify` | Plan                                                                     |
+| `plan`    | Tasks                                                                    |
+| `tasks`   | _(none — see Step 3a below to let the user choose Analyze or Implement)_ |
+| `analyze` | Implement                                                                |
+| `done`    | _(none — see "If the Feature Is Already Fully Implemented" below)_       |
 
-Proceed to the matching phase in Step 4.
+If `$STAGE` is `tasks`, check whether `$TASKS_PATH` already has at least one checked-off task (`- [x]`):
+
+- If **yes** (implementation was already started and paused partway), skip Step 3a and go straight to Step 4, **Phase: Implement**, to resume where it left off.
+- If **no** (Tasks just completed, implementation not yet started), go to **Step 3a** instead of Step 4.
+
+Otherwise, proceed to the matching phase in Step 4.
+
+---
+
+## STEP 3a — Choose Analyze or Implement
+
+This step runs whenever the Tasks phase has just completed (in this same run, or because `$STAGE` was already `tasks` when the command was resumed) **and no tasks have been checked off yet**. Use `vscode_askQuestions` to ask:
+
+```
+vscode_askQuestions({
+  questions: [{
+    header: "next_action",
+    question: "Tasks are ready. What would you like to do next?",
+    options: [
+      { label: "Continue now — Analyze", description: "Cross-check spec, plan, and tasks for consistency before implementing", recommended: true },
+      { label: "Continue now — Implement", description: "Skip analysis and start implementing right away" },
+      { label: "Stop here — I'll continue later", description: "Run /speckit.multi-sites.continue whenever you're ready" }
+    ],
+    allowFreeformInput: false
+  }]
+})
+```
+
+- If **"Continue now — Analyze"**: go to Step 4, Phase: Analyze.
+- If **"Continue now — Implement"**: go to Step 4, Phase: Implement (skipping Analyze).
+- If **"Stop here"**, print:
+
+  > No problem — run `/speckit.multi-sites.continue` whenever you're ready to move to the next step (`Analyze` or `Implement`).
+
+  Leave the config's `stage` for this feature as `"tasks"` (unchanged) and end here.
 
 ---
 
@@ -279,7 +314,39 @@ Save the file at `$TASKS_PATH` (create the parent directory if needed).
 
 **4.3 — Update the config.** In `.specify/extensions/multi-sites/multi-sites-config.yml`, find this feature's entry under `features:` (matched by `id`/`dir`) and set `stage: "tasks"` and `updated: "$TODAY_DATETIME"` (current date and time, `YYYY-MM-DD HH:MM`).
 
-Go to Step 5 with current phase = `Tasks` and next phase = `Implement`.
+Go to **Step 3a** to let the user choose between Analyze and Implement — do **not** use the generic Step 5 prompt for this phase.
+
+---
+
+### Phase: Analyze
+
+**4.1 — Cross-Artifact Consistency Check.** Read `$SPEC_PATH`, `$PLAN_PATH`, and `$TASKS_PATH` in full. Compare them for:
+
+1. **Uncovered requirements** — acceptance criteria or user stories in the spec with no corresponding task.
+2. **Orphan tasks** — tasks that don't map back to any plan step or spec requirement.
+3. **Contradictions** — places where the plan or tasks disagree with the spec's acceptance criteria.
+4. **Missing file changes** — files listed in the plan's "File Changes" table with no matching task.
+
+Build an internal list of findings. If none are found, skip to 4.3 and report that everything is consistent.
+
+**4.2 — Resolve Findings.** For each finding that needs a decision, use `vscode_askQuestions` to ask the user how to resolve it (e.g., add a missing task, adjust the spec, or explicitly ignore it). Group closely related questions in a single call (max three questions per call). Apply the agreed resolutions to `$SPEC_PATH`, `$PLAN_PATH`, and/or `$TASKS_PATH` as needed.
+
+**4.3 — Report.**
+
+---
+
+✅ **Analysis complete!**
+
+- **Spec:** `$SPEC_PATH`
+- **Plan:** `$PLAN_PATH`
+- **Tasks:** `$TASKS_PATH`
+- **Findings:** [list each finding and its resolution, or "No inconsistencies found"]
+
+---
+
+**4.4 — Update the config.** In `.specify/extensions/multi-sites/multi-sites-config.yml`, find this feature's entry under `features:` (matched by `id`/`dir`) and set `stage: "analyze"` and `updated: "$TODAY_DATETIME"` (current date and time, `YYYY-MM-DD HH:MM`).
+
+Go to Step 5 with current phase = `Analyze` and next phase = `Implement`.
 
 ---
 
@@ -329,9 +396,9 @@ Leave the config's `stage` for this feature as `"tasks"` (unchanged) so the next
 
 ## STEP 5 — Ask to Continue or Stop
 
-_(Skipped entirely for the Implement phase — see above.)_
+_(Skipped entirely for the Implement phase — see above. The Tasks phase uses Step 3a instead of this step.)_
 
-After completing the Clarify, Plan, or Tasks phase, use `vscode_askQuestions` to ask:
+After completing the Clarify, Plan, or Analyze phase, use `vscode_askQuestions` to ask:
 
 ```
 vscode_askQuestions({
@@ -347,7 +414,7 @@ vscode_askQuestions({
 })
 ```
 
-- If the user selects **"Continue now"**: go back to Step 4 and execute the next phase (Clarify → Plan, Plan → Tasks, or Tasks → Implement) using the same `$SPEC_PATH` / `$PLAN_PATH` / `$TASKS_PATH` values already established — do not re-run Steps 1–2.
+- If the user selects **"Continue now"**: go back to Step 4 and execute the next phase (Clarify → Plan, Plan → Tasks, or Analyze → Implement) using the same `$SPEC_PATH` / `$PLAN_PATH` / `$TASKS_PATH` values already established — do not re-run Steps 1–2.
 - If the user selects **"Stop here"**, print:
 
   > No problem — run `/speckit.multi-sites.continue` whenever you're ready to move to the next step (`<next phase>`).

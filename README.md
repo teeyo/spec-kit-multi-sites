@@ -10,7 +10,7 @@ In multi-site projects (Drupal, custom frameworks, monorepos with multiple web a
 2. **Asks which site** (or `core`) the spec belongs to, listing all detected websites.
 3. **Keeps auto-increment numbers separate per scope**, checking both local folders and remote git branches for the next available number.
 4. **Supports two spec organisation modes** with different file placement and naming strategies.
-5. **Carries a feature all the way through** clarify → plan → tasks → implement with a single command, asking after each step whether to keep going or pause.
+5. **Carries a feature all the way through** clarify → plan → tasks → (optional) analyze → implement with a single command, asking after each step whether to keep going or pause.
 6. **Tracks all configuration in one place** — the sites folder, spec mode, and every feature's current workflow stage all live in a single project config file, so nothing needs to be re-detected or guessed from the filesystem on later runs.
 
 ## Commands
@@ -31,7 +31,8 @@ All three commands read from and write to the same single config file — see [C
 stage: specify   → Clarify   (resolve gaps/ambiguities in the spec)
 stage: clarify   → Plan      (generate plan.md)
 stage: plan      → Tasks     (generate tasks.md)
-stage: tasks     → Implement (write the code, check off tasks)
+stage: tasks     → choice: Analyze (cross-check spec/plan/tasks) or Implement
+stage: analyze   → Implement (write the code, check off tasks)
 stage: done      → suggests review, test, commit, push
 ```
 
@@ -86,8 +87,22 @@ The difference from Targeted specs is purely _where_ the per-target folder lives
 
 ## Installation
 
+Install directly from the latest GitHub release (no need to look up the version number — this resolves it for you):
+
 ```bash
-specify extension add multi-sites --from https://github.com/teeyo/spec-kit-multi-sites
+specify extension add multi-sites --from "https://github.com/teeyo/spec-kit-multi-sites/archive/refs/tags/$(curl -fsSL https://api.github.com/repos/teeyo/spec-kit-multi-sites/releases/latest | grep '"tag_name"' | cut -d '"' -f4).zip"
+```
+
+Or grab the latest code straight off `main` — no version lookup needed, GitHub always resolves this to the newest commit:
+
+```bash
+specify extension add multi-sites --from https://github.com/teeyo/spec-kit-multi-sites/archive/refs/heads/main.zip
+```
+
+Or pin a specific release tag (replace `vX.Y.Z` with the tag you want from [Releases](https://github.com/teeyo/spec-kit-multi-sites/releases)) for a reproducible install:
+
+```bash
+specify extension add multi-sites --from https://github.com/teeyo/spec-kit-multi-sites/archive/refs/tags/vX.Y.Z.zip
 ```
 
 Or install from a local checkout during development:
@@ -224,8 +239,14 @@ What would you like to do next?
 
 ```
 ✅ Tasks file created!
-What would you like to do next?
-❯ Continue now — implement
+What would you like to do next?❯ Continue now — Analyze
+  Continue now — Implement
+  Stop here — I'll continue later
+```
+
+```
+✅ **Analysis complete!**
+What would you like to do next?❯ Continue now — implement
   Stop here — I'll continue later
 ```
 

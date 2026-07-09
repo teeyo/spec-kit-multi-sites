@@ -44,7 +44,12 @@ excluded_sites:
 #   above) and isn't repeated per feature either.
 #
 #   Valid `stage` values (each is the *last completed* phase):
-#     "specify" | "clarify" | "plan" | "tasks" | "done"
+#     "specify" | "clarify" | "plan" | "tasks" | "analyze" | "done"
+#
+#   "analyze" is optional — after "tasks", the user can choose to run Analyze
+#   (cross-checks spec/plan/tasks for consistency) before Implement, or skip
+#   straight to Implement. Either path ends at "done" once implementation
+#   completes.
 #
 #   `created`/`updated` are timestamps (date + time) in "YYYY-MM-DD HH:MM" format.
 #
