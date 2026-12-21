@@ -1,6 +1,6 @@
 # Multi-Sites
 
-A [Spec Kit](https://github.github.io/spec-kit/) community extension that brings multi-site awareness to the Spec Kit workflow using just three commands: **setup**, **specify**, and **continue**.
+A [Spec Kit](https://github.github.io/spec-kit/) community extension that brings multi-site awareness to the Spec Kit workflow using **setup**, **specify**, and **continue**, plus an optional **planning-mode** command.
 
 ## Overview
 
@@ -10,18 +10,19 @@ In multi-site projects (Drupal, custom frameworks, monorepos with multiple web a
 2. **Asks which site** (or `core`) the spec belongs to, listing all detected websites.
 3. **Keeps auto-increment numbers separate per scope**, checking both local folders and remote git branches for the next available number.
 4. **Supports two spec organisation modes** with different file placement and naming strategies.
-5. **Carries a feature all the way through** clarify → plan → tasks → (optional) analyze → implement with a single command, asking after each step whether to keep going or pause.
+5. **Carries a feature through** clarify → plan → (optional) checklist → tasks → (optional) analyze → implement → (optional) converge, asking whether to keep going or pause.
 6. **Tracks all configuration in one place** — the sites folder, spec mode, and every feature's current workflow stage all live in a single project config file, so nothing needs to be re-detected or guessed from the filesystem on later runs.
 
 ## Commands
 
-| Command                        | Purpose                                                                                           |
-| ------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `speckit.multi-sites.setup`    | One-time project setup — detect/confirm the sites folder and choose a spec organisation mode      |
-| `speckit.multi-sites.specify`  | Create a new spec in the correct site or core folder with auto-incremented numbering              |
-| `speckit.multi-sites.continue` | Pick up a spec wherever it was left off and run the next step: clarify, plan, tasks, or implement |
+| Command                             | Purpose                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------- |
+| `speckit.multi-sites.setup`         | Configure sites, spec organisation, and planning detail; offer a project constitution       |
+| `speckit.multi-sites.specify`       | Create a new spec in the correct site or core folder with auto-incremented numbering        |
+| `speckit.multi-sites.continue`      | Resume the feature workflow, including optional checklist, analyze, and convergence reviews |
+| `speckit.multi-sites.planning-mode` | Change the project-wide Plan and Tasks mode without rerunning setup                         |
 
-All three commands read from and write to the same single config file — see [Configuration](#configuration) below.
+All commands use the same project config file — see [Configuration](#configuration) below.
 
 ### How `continue` works
 
@@ -30,13 +31,29 @@ All three commands read from and write to the same single config file — see [C
 ```
 stage: specify   → Clarify   (resolve gaps/ambiguities in the spec)
 stage: clarify   → Plan      (generate plan.md)
-stage: plan      → Tasks     (generate tasks.md)
+stage: plan      → choice: Checklist (review requirements) or Tasks
+stage: checklist → Tasks     (generate tasks.md)
 stage: tasks     → choice: Analyze (cross-check spec/plan/tasks) or Implement
 stage: analyze   → Implement (write the code, check off tasks)
-stage: done      → suggests review, test, commit, push
+stage: implemented → choice: Converge, finish without it, or pause
+stage: converge  → Implement newly appended convergence tasks
+stage: done      → completed; selectable for a later convergence review
 ```
 
-After each phase it updates the `stage` field and asks: **continue now to the next phase**, or **stop here and resume later** by running `/speckit.multi-sites.continue` again. Implementation is the last phase — instead of offering to continue, it tells you to review, test, and then commit/push yourself (it never commits or pushes on your behalf). Because every feature's target and stage are already known from the config, `continue` never asks which site a spec belongs to — it just lists every feature that isn't `done` yet (across all sites and core) and lets you pick one.
+After each phase it updates the `stage` field and offers to continue or pause. Checklist creates reviewer-owned requirements-quality questions under the selected feature's `checklists/` folder; the reviewer marks them, and Implement asks before proceeding if any remain unchecked. Converge compares the actual code with the spec, plan, tasks, and any constitution; it appends tasks for gaps and returns to Implement. Repeat until converged, or explicitly finish without convergence. The extension never commits or pushes.
+
+The config records each feature's folder (its target is derived from that path, not stored separately), so `continue` asks for a feature rather than a site. It also offers completed features for later convergence review. Checklist and Converge use the selected Multi-Sites feature directly; they do not depend on Spec Kit's separate active-feature selection.
+
+Creating or selecting a feature also updates `.specify/feature.json` with its directory, so native Spec Kit commands can find the same feature. This file holds one active feature for the project: selecting another feature replaces it, and switching Git branches alone does not update it. If `SPECIFY_FEATURE_DIRECTORY` is set, native commands prioritize that override; clear or update it if it points elsewhere. Native commands may also change the active feature, but they do not update Multi-Sites' tracked stages.
+
+### Planning detail
+
+Setup offers two project-wide modes for Plan and Tasks:
+
+- **Simple** (default): use the existing compact Multi-Sites plan and phase-based task list.
+- **Complete**: run the installed native Spec Kit Plan and Tasks commands, including their templates, hooks, design artifacts, and structured task format. The native commands must be available in the agent.
+
+The setting does not change Specify, Analyze, or the other phases. Existing projects without a saved choice continue using Simple. Run `/speckit.multi-sites.planning-mode` to change it without rerunning setup, or change it in setup. The new choice applies to subsequent Plan and Tasks phases for all features; existing artifacts are not regenerated automatically. Switching between phases can therefore produce a plan and tasks in different formats.
 
 ## Spec Modes
 
@@ -159,11 +176,17 @@ How would you like to organise your specs?
   Single specs     All specs share a root specs/ folder, split into a per-site sub-folder
 ```
 
-Both choices are persisted to `.specify/extensions/multi-sites/multi-sites-config.yml` so you are never asked again (re-run `setup` any time to change them).
+Then choose **Simple** or **Complete** planning and task generation (see [Planning detail](#planning-detail)).
+
+These settings are persisted to `.specify/extensions/multi-sites/multi-sites-config.yml` and reused automatically. Re-run `setup` any time to review or change them.
+
+Setup also offers the native Spec Kit constitution command if `.specify/memory/constitution.md` has no established principles. The constitution applies to the whole project, not individual sites. You can skip it or run the native constitution command later; an existing constitution is not overwritten. Planning and implementation use established principles.
 
 ---
 
 ### `/speckit.multi-sites.specify` — once per feature
+
+Provide a description of what the feature should do and why when invoking the command. If it is missing, Specify asks for one. It drafts the spec from that request, asks up to three questions about material ambiguities, and records unresolved questions instead of inventing answers.
 
 **Target site** — pick the site (or `core`) this spec belongs to, built from sub-directories found inside your sites folder:
 
@@ -199,6 +222,7 @@ Mode: targeted | Target: website-alpha | Folder: docroot/sites/website-alpha/spe
 ✅ Spec created successfully!
 
 File:   docroot/sites/website-alpha/specs/001-user-authentication/spec.md
+Quality checklist: docroot/sites/website-alpha/specs/001-user-authentication/checklists/requirements.md
 Target: website-alpha
 Mode:   targeted
 
@@ -213,7 +237,7 @@ Choosing "Continue now" immediately kicks off the `continue` workflow (see below
 
 ### `/speckit.multi-sites.continue` — repeat until done
 
-No site/target question — every feature already knows its own target from the config, so you're taken straight to a list of everything still in progress (`stage` not yet `done`):
+No site/target question — every feature already knows its own target from the config, so you're taken straight to a list of everything still in progress (`stage` not yet `done`). When completed features exist, you can also select one for a convergence review:
 
 ```
 Which feature would you like to continue?
@@ -221,7 +245,7 @@ Which feature would you like to continue?
   core/001-billing-export                 Stage: tasks
 ```
 
-Each run then executes exactly one phase for the selected feature, updates its stage, and offers to keep going:
+Each phase updates the feature's stage and offers to keep going or pause:
 
 ```
 ✅ Spec clarified!
@@ -233,29 +257,37 @@ What would you like to do next?
 ```
 ✅ Plan created!
 What would you like to do next?
-❯ Continue now — tasks
+❯ Checklist
+  Tasks
   Stop here — I'll continue later
 ```
 
+Checklist is optional. It checks the quality of the written requirements, not whether the code works. Review its unchecked items yourself before implementation.
+
 ```
 ✅ Tasks file created!
-What would you like to do next?❯ Continue now — Analyze
+What would you like to do next?
+❯ Continue now — Analyze
   Continue now — Implement
   Stop here — I'll continue later
 ```
 
 ```
 ✅ **Analysis complete!**
-What would you like to do next?❯ Continue now — implement
+What would you like to do next?
+❯ Continue now — implement
   Stop here — I'll continue later
 ```
 
 ```
 ✅ Implementation complete!
 
-Next step: Review your changes and run the project's tests.
-Once everything looks good, commit and push your changes.
+❯ Converge
+  Finish without convergence
+  Stop here
 ```
+
+If Converge finds gaps, it appends tasks without rewriting the existing task list and offers to implement them. Otherwise it marks the feature done. Review and test the result before committing or pushing.
 
 ## Folder Detection
 
@@ -275,32 +307,37 @@ If no sites folder is detected automatically, you will be prompted to enter the 
 Copy the template to create your project config:
 
 ```bash
-cp .specify/extensions/multi-sites/multi-sites-config.template.yml \
+cp .specify/extensions/multi-sites/config-template.yml \
    .specify/extensions/multi-sites/multi-sites-config.yml
 ```
 
 Available options:
 
-| Key              | Default              | Description                                                                                                                                                                                     |
-| ---------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sites_folder`   | _(auto-detect)_      | Override the sites folder path                                                                                                                                                                  |
-| `spec_mode`      | _(ask every time)_   | Lock in `targeted` or `single`                                                                                                                                                                  |
-| `excluded_sites` | `["all", "default"]` | Site sub-directories to ignore                                                                                                                                                                  |
-| `features`       | `[]`                 | Auto-managed by `specify`/`continue` — tracks every spec's `id`, target, folder, branch, and current workflow stage (with `created`/`updated` timestamps). You don't need to edit this by hand. |
+| Key              | Default              | Description                                                                                                                               |
+| ---------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `sites_folder`   | _(auto-detect)_      | Override the sites folder path                                                                                                            |
+| `spec_mode`      | _(ask every time)_   | Lock in `targeted` or `single`                                                                                                            |
+| `planning_mode`  | `simple`             | Choose `simple` compact Multi-Sites plans/tasks or `complete` native Spec Kit planning/tasks                                              |
+| `excluded_sites` | `["all", "default"]` | Site sub-directories to ignore                                                                                                            |
+| `features`       | `[]`                 | Auto-managed by `specify`/`continue` — tracks every spec's `id`, folder, and current workflow stage. You don't need to edit this by hand. |
 
-This one file is the only place Multi-Sites stores state: project settings and per-feature workflow progress both live here, so there's nothing else to configure or keep in sync.
+The config stores Multi-Sites project settings and per-feature workflow progress. The constitution and feature artifacts, including checklists, live in their respective project and feature folders.
 
 ## Spec Template
 
-Every generated spec follows the standard Spec Kit structure:
+Every generated spec uses the Multi-Sites structure and is populated from the feature request:
 
 - **Overview** — what the feature does and why it exists
 - **Goals / Non-Goals** — scope boundaries
 - **User Stories** — role-based requirements
+- **Functional Requirements / Success Criteria** — testable requirements and verifiable outcomes
 - **Acceptance Criteria** — testable checkboxes
+- **Assumptions** — reasonable assumptions made explicit
 - **Technical Notes** — constraints and architectural decisions
 - **Open Questions** — items to resolve before implementation
 - **References** — links to related specs, tickets, designs
+
+Specify also evaluates a built-in `checklists/requirements.md` against the draft. Unresolved quality gaps remain unchecked and are reported; Clarify reevaluates that checklist after updating the spec. This is separate from optional, reviewer-owned custom checklists.
 
 ## License
 

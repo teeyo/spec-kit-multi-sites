@@ -1,14 +1,20 @@
 ---
-description: Configure the sites folder and spec organisation mode for this project (run once per project)
+description: Configure sites, spec organisation, and planning detail for the project
 ---
 
 # speckit.multi-sites.setup
 
-You are running the **Multi-Sites Setup** command. This command configures the two project-level settings that every other Multi-Sites command depends on: the sites folder and the spec organisation mode. Run it once per project — the answers are saved and reused automatically. Everything this extension needs lives in one shared file, `.specify/extensions/multi-sites/multi-sites-config.yml`: these project settings, plus the auto-managed list of every feature created by `specify` and its current workflow stage (used by `continue`).
+You are running the **Multi-Sites Setup** command. It configures the sites folder, spec organisation, and planning detail for the project. The answers are saved in `.specify/extensions/multi-sites/multi-sites-config.yml`, alongside the auto-managed list of features and their workflow stages.
 
 Follow every step below exactly and in order. Do not skip steps.
 
 **Important:** Whenever you need input from the user, always use the `vscode_askQuestions` tool to present a VS Code quick-pick or input box UI. Never ask the user to type answers directly in the chat.
+
+Before Step 1, acquire the project workflow lock using `.specify/extensions/multi-sites/phases/lock.md`. Follow that procedure for every exit, including errors and cancellation.
+
+## CONFIG MIGRATION
+
+After acquiring the lock, run `.specify/extensions/multi-sites/scripts/config_migration.py` with `--project-root <project-root>`. If the config does not exist, continue setup. Parse the JSON result. Report migration errors explicitly and stop; do not read or rewrite the config manually. Migration preserves project settings and feature entries, normalizes every feature to `id`, `dir`, and `stage`, derives `dir` from legacy `target` when necessary, and removes only legacy `target`, `branch`, `created`, and `updated` fields.
 
 ---
 
@@ -103,7 +109,38 @@ Store the choice as `$SPEC_MODE`.
 
 ---
 
-## STEP 3 — Report
+## STEP 3 — Choose Planning Detail
+
+Read and follow `.specify/extensions/multi-sites/phases/planning-mode.md` under the existing lock. If the selection is cancelled or fails, stop setup and release the lock. The selected project-wide mode affects subsequent Plan and Tasks phases for all features; existing artifacts are not regenerated.
+
+---
+
+## STEP 4 — Offer Project Constitution
+
+The constitution is project-wide, not per site or feature. Check `.specify/memory/constitution.md`:
+
+- If it contains established principles rather than only an unfilled template, tell the user that it already exists and leave it unchanged. It can be updated later with the native Spec Kit constitution command.
+- If it is missing or still an unfilled template, use `vscode_askQuestions` to offer:
+
+```
+vscode_askQuestions({
+  questions: [{
+    header: "constitution",
+    question: "Would you like to establish project-wide principles before creating specs?",
+    options: [
+      { label: "Create constitution now", description: "Use Spec Kit to define shared quality, testing, and maintenance principles", recommended: true },
+      { label: "Skip for now", description: "Create it later with the native Spec Kit constitution command" }
+    ],
+    allowFreeformInput: false
+  }]
+})
+```
+
+If the user chooses to create it, invoke the installed native Spec Kit constitution command using the invocation supported by the current agent (for example, `/speckit-constitution` in Copilot skills mode or `/speckit.constitution` in command mode). Let that command collect the user's principles and complete its own workflow; wait for its result. Do not silently substitute a blank template or overwrite an existing constitution. If the command is unavailable or fails, report that explicitly and tell the user to initialize Spec Kit or run the constitution command later. Skipping or a failed constitution command does not undo the saved Multi-Sites settings.
+
+---
+
+## STEP 5 — Report
 
 Print:
 
@@ -113,7 +150,9 @@ Print:
 
 - **Sites folder:** `$SITES_FOLDER`
 - **Spec mode:** `$SPEC_MODE`
-- **Config:** `.specify/extensions/multi-sites/multi-sites-config.yml` (also tracks every feature's workflow stage — nothing else to configure)
+- **Planning mode:** [simple or complete]
+- **Config:** `.specify/extensions/multi-sites/multi-sites-config.yml` (also tracks every feature's workflow stage)
+- **Constitution:** [existing, created, skipped, or not completed]
 
 **Next step:** Run `/speckit.multi-sites.specify` to create your first spec.
 

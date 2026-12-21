@@ -3,11 +3,11 @@ schema_version: "1.0"
 extension:
   id: "multi-sites"
   name: "Multi-Sites"
-  version: "2.1.0"
-  description: "Multi-site aware Spec Kit workflow with per-site spec folders, auto-increment, and multi-site framework support (Drupal, etc.), consolidated into three commands: setup, specify, and continue."
+  version: "3.0.0"
+  description: "Multi-site aware Spec Kit workflow with per-site spec folders, auto-increment, and configurable planning detail."
   author: "multi-sites contributors"
-  repository: "https://github.com/teeyo/multi-sites"
-  homepage: "https://github.com/teeyo/multi-sites"
+  repository: "https://github.com/teeyo/spec-kit-multi-sites"
+  homepage: "https://github.com/teeyo/spec-kit-multi-sites"
   license: "MIT"
 
 requires:
@@ -17,13 +17,16 @@ provides:
   commands:
     - name: "speckit.multi-sites.setup"
       file: "commands/setup.md"
-      description: "Configure the sites folder and spec organisation mode for this project (run once per project)"
+      description: "Configure sites, spec organisation, and planning detail, and offer a project constitution"
     - name: "speckit.multi-sites.specify"
       file: "commands/specify.md"
       description: "Create a spec in the right site or core folder with per-site auto-incremented numbering"
     - name: "speckit.multi-sites.continue"
       file: "commands/continue.md"
-      description: "Continue the multi-site spec workflow — runs the next appropriate step (clarify, plan, tasks, analyze, or implement) based on the current state of the spec"
+      description: "Continue the multi-site workflow, including optional checklist, analyze, and convergence steps"
+    - name: "speckit.multi-sites.planning-mode"
+      file: "commands/planning-mode.md"
+      description: "Change the project-wide planning and task generation mode"
 
 tags:
   - "multi-site"

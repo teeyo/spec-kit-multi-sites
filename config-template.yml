@@ -2,11 +2,11 @@
 #
 # Copy this file to multi-sites-config.yml to activate project-level config:
 #
-#   cp .specify/extensions/multi-sites/multi-sites-config.template.yml \
+#   cp .specify/extensions/multi-sites/config-template.yml \
 #      .specify/extensions/multi-sites/multi-sites-config.yml
 #
-# All keys are optional. The command falls back to interactive prompts for any key
-# that is commented out or left blank.
+# All keys are optional. Setup prompts for missing project settings; existing
+# projects use simple planning until a planning mode is saved.
 
 # sites_folder:
 #   Override the auto-detected sites folder path (relative to project root).
@@ -23,6 +23,13 @@
 #   Leave commented to ask every time.
 # spec_mode: ""
 
+# planning_mode:
+#   Choose how Plan and Tasks are generated: "simple" uses the compact
+#   Multi-Sites templates; "complete" invokes native Spec Kit commands.
+#   Missing or blank defaults to "simple". Use setup or planning-mode to change it.
+#   A change applies to the next Plan or Tasks phase, without rewriting files.
+# planning_mode: "simple"
+
 # excluded_sites:
 #   Sub-directory names inside the sites folder to exclude from the target list.
 #   The "core" option is always added automatically and is never excluded here.
@@ -33,33 +40,36 @@ excluded_sites:
 
 # features:
 #   Auto-managed tracker for every spec created with /speckit.multi-sites.specify.
-#   This is the single source of truth for each feature's target, folder, and
-#   current workflow stage — /speckit.multi-sites.continue reads and updates it
-#   directly instead of re-scanning the filesystem. You do not need to edit this
-#   list by hand; leave it commented/empty and let the commands manage it.
+#   This is the single source of truth for each feature's folder and current
+#   workflow stage — /speckit.multi-sites.continue reads and updates it directly
+#   instead of re-scanning the filesystem. You do not need to edit this list by
+#   hand; leave it commented/empty and let the commands manage it.
 #
-#   Only the feature's `dir` is stored — spec.md, plan.md, and tasks.md are
-#   standard file names within it, so they don't need their own entries. The
-#   spec organisation mode is a global, project-level setting (see `spec_mode`
-#   above) and isn't repeated per feature either.
+#   Only `id`, `dir`, and `stage` are stored per feature:
+#     - spec.md, plan.md, and tasks.md are standard file names inside `dir`.
+#     - The site/core target isn't stored; it's derived from `dir`'s path.
+#     - The branch name is only suggested at creation time, not persisted.
+#     - The spec organisation mode is a global, project-level setting (see
+#       `spec_mode` above) and isn't repeated per feature either.
+#   Creating or selecting a feature also updates Spec Kit's separate
+#   .specify/feature.json active-feature pointer.
 #
-#   Valid `stage` values (each is the *last completed* phase):
-#     "specify" | "clarify" | "plan" | "tasks" | "analyze" | "done"
+#   Valid `stage` values:
+#     "specify" | "needs_clarification" | "ready" | "clarify" | "plan" |
+#     "checklist" | "tasks" | "analyze" | "implementing" | "implemented" |
+#     "converge" | "done"
 #
-#   "analyze" is optional — after "tasks", the user can choose to run Analyze
-#   (cross-checks spec/plan/tasks for consistency) before Implement, or skip
-#   straight to Implement. Either path ends at "done" once implementation
-#   completes.
-#
-#   `created`/`updated` are timestamps (date + time) in "YYYY-MM-DD HH:MM" format.
+#   "needs_clarification" records unresolved material gaps. "ready" means
+#   Clarify was explicitly skipped after a clean spec-quality checklist;
+#   "implementing" records work started but not yet complete.
+#   Checklist and Analyze are optional. "implemented" offers Converge or
+#   finishing without it; "converge" means remaining tasks were appended and
+#   Implement should run again. "done" means converged or explicitly finished
+#   without convergence. Existing "done" features can be selected for review.
 #
 #   Example entry:
 #   features:
 #     - id: "001-user-authentication"
-#       target: "website-alpha"
 #       dir: "docroot/sites/website-alpha/specs/001-user-authentication"
-#       branch: "001-user-authentication"
 #       stage: "specify"
-#       created: "2026-07-01 09:15"
-#       updated: "2026-07-01 09:15"
 # features: []

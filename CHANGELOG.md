@@ -4,7 +4,32 @@ All notable changes to this project will be documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.0.0] — 2026-12-21
+
+### Added
+
+- Add `/speckit.multi-sites.planning-mode` to switch project-wide Plan and Tasks detail without rerunning setup.
+- Offer the native project-wide Spec Kit constitution command during setup when no established constitution exists.
+- Offer an optional requirements-quality Checklist after planning, and an optional Converge review after implementation. Convergence can append remaining tasks and return to implementation; completed features can also be selected for review.
+- Track the `checklist`, `implemented`, and `converge` stages so the new workflow can be paused and resumed.
+- Configure compact Multi-Sites or complete native Spec Kit planning and task generation in setup; existing projects default to the compact mode.
+- Populate new specifications from the feature request, ask focused clarification questions, and create an evaluated specification-quality checklist.
+
+### Changed
+
+- Apply established project constitution principles during planning and implementation, and ask before implementing when requirements checklists contain unchecked items.
+- Sync Spec Kit's `.specify/feature.json` when creating or selecting a Multi-Sites feature, so native commands can locate the selected feature.
+- Use site-qualified suggested branch names and per-target prefix detection. Legacy unqualified remote branches are not included in per-site numbering.
+- Load only the selected continuation phase, support an optional direct-to-plan path for clean specs, and preserve explicit implementation progress across interruptions.
+- Coordinate Multi-Sites runs with a per-project lock, and validate feature state and existing task files before updating them.
+- **Breaking:** simplified the per-feature entry in the shared config's `features:` list down to `id`, `dir`, and `stage` only. `target` is no longer stored — it's derived from `dir`'s path whenever needed. `branch` and the `created`/`updated` timestamps are dropped entirely: the branch name is only a one-time suggestion shown when a spec is created, and `continue` now lists in-progress features ordered by the numeric prefix in `id` instead of by last-updated time.
+- Legacy 2.x feature entries are migrated automatically under the workflow lock. Entries with `dir` keep it as authoritative; entries that only contain `target` derive `dir` from the project's `sites_folder` and `spec_mode`; malformed or duplicate identities stop migration instead of silently losing data.
+
+### Fixed
+
+- Removed leftover "update the timestamp" instructions from every phase file and from `specify`/`continue`, left over from before `created`/`updated` were dropped from the feature schema.
+- `specify` no longer asks which target to use when `core` is the only option (no site sub-folders exist yet) — a single-option prompt would be rejected; it now selects `core` directly.
+- `continue` no longer asks which feature to resume when there is exactly one in-progress feature and no completed ones to offer for review — it now auto-selects the only candidate instead of sending the question tool a single-option prompt.
 
 ## [2.1.0] — 2026-07-09
 
